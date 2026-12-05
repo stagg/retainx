@@ -8,7 +8,10 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.kotlinExtension
 
 val catalog = rootProject.extensions.getByType<VersionCatalogsExtension>().named("libs")
-val compileSdkVersion = catalog.findVersion("android-compile-sdk").get().requiredVersion.toInt()
+// "major" or "major.minor", e.g. "37.2". Compose 1.13 needs at least 37.1.
+val compileSdkVersion = catalog.findVersion("android-compile-sdk").get().requiredVersion
+val compileSdkMajorLevel = compileSdkVersion.substringBefore('.').toInt()
+val compileSdkMinorLevel = compileSdkVersion.substringAfter('.', "0").toInt()
 val targetSdkVersion = catalog.findVersion("android-target-sdk").get().requiredVersion.toInt()
 val minSdkVersion = catalog.findVersion("android-min-sdk").get().requiredVersion.toInt()
 val jvmTargetVersion = catalog.findVersion("jvm-target").map { it.requiredVersion }.get()
@@ -17,7 +20,9 @@ val jvmTargetVersion = catalog.findVersion("jvm-target").map { it.requiredVersio
 val ManagedDeviceName = "pixel6Api34"
 
 fun CommonExtension.configureCommonAndroid() {
-  compileSdk = compileSdkVersion
+  // The `compileSdk { release(..) { minorApiLevel } }` block drops the minor level here
+  compileSdk = compileSdkMajorLevel
+  compileSdkMinor = compileSdkMinorLevel
 }
 
 // Android KMP Library configuration
@@ -27,7 +32,9 @@ pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {
       .targets
       .withType(KotlinMultiplatformAndroidLibraryTarget::class.java)
       .configureEach {
-        compileSdk = compileSdkVersion
+        compileSdk {
+          version = release(compileSdkMajorLevel) { minorApiLevel = compileSdkMinorLevel }
+        }
         minSdk = minSdkVersion
         compilations.withType(KotlinMultiplatformAndroidHostTestCompilation::class.java) {
           targetSdk { release(targetSdkVersion) }

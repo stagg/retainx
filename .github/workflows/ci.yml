@@ -24,11 +24,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up JDK 27
+      - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: '27'
+          java-version: '25'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -51,11 +51,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up JDK 27
+      - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: '27'
+          java-version: '25'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -82,11 +82,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Set up JDK 27
+      - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: '27'
+          java-version: '25'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -127,11 +127,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up JDK 27
+      - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: '27'
+          java-version: '25'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -188,11 +188,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up JDK 27
+      - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: '27'
+          java-version: '25'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
