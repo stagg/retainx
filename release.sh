@@ -39,12 +39,45 @@ increment_version() {
   echo "${incremented_version}"
 }
 
-# Gets the latest version from the CHANGELOG.md file. Note this assumes the changelog is updated with the
-# new version as the latest, so it gets the *2nd* match.
+# Gets the previous release from the CHANGELOG.md file. Expects Keep a Changelog headings like
+# `## [1.2.3] - 2026-01-01`, and that the changelog already has the new version as the latest, so it
+# gets the *2nd* version heading. Prints nothing if there's no earlier release.
 # usage: get_latest_version $changelog_file
 get_latest_version() {
   local changelog_file=$1
-  grep -m 2 -o '^[0-9]\+\.[0-9]\+\.[0-9]\+' "$changelog_file" | tail -n 1
+  { grep -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' "$changelog_file" || true; } |
+    sed -n 2p |
+    sed -E 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/'
+}
+
+# Computes the version to release. With an earlier release in the changelog, bumps it by
+# $version_type. For the first release, uses VERSION_NAME from gradle.properties minus -SNAPSHOT.
+# usage: get_new_version $changelog_file $version_type
+get_new_version() {
+  local changelog_file=$1
+  local version_type=$2
+  local latest_version
+  latest_version=$(get_latest_version "$changelog_file")
+  if [ -z "$latest_version" ]; then
+    getProperty '^VERSION_NAME=' gradle.properties | sed 's/-SNAPSHOT$//'
+  else
+    increment_version "$latest_version" "$version_type"
+  fi
+}
+
+# Fails unless $version is X.Y.Z and the changelog has a `## [X.Y.Z]` heading for it.
+# usage: check_version $version $changelog_file
+check_version() {
+  local version=$1
+  local changelog_file=$2
+  if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Computed release version '$version' isn't X.Y.Z. Aborting." >&2
+    exit 1
+  fi
+  if ! grep -qF "## [$version]" "$changelog_file"; then
+    echo "$changelog_file has no '## [$version]' heading. Update it before releasing." >&2
+    exit 1
+  fi
 }
 
 # Updates the VERSION_NAME prop in all gradle.properties files to a new value
@@ -61,10 +94,15 @@ update_gradle_properties() {
   done
 }
 
-# default to patch if no second argument is given
+# Only run the release when executed, so the functions above can be sourced for testing.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
+  return 0
+fi
+
+# default to patch if no argument is given. Ignored for the first release.
 version_type=${1:---patch}
-LATEST_VERSION=$(get_latest_version CHANGELOG.md)
-NEW_VERSION=$(increment_version "$LATEST_VERSION" "$version_type")
+NEW_VERSION=$(get_new_version CHANGELOG.md "$version_type")
+check_version "$NEW_VERSION" CHANGELOG.md
 NEXT_SNAPSHOT_VERSION="$(increment_version "$NEW_VERSION" --minor)-SNAPSHOT"
 
 echo "Publishing $NEW_VERSION"
