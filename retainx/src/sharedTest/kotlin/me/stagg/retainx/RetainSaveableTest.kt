@@ -211,7 +211,7 @@ class RetainSaveableTest : BaseComposeTest() {
     waitForIdle()
 
     val saved = harness.registry.performSave()
-    assertEquals(setOf("second"), saved.keys)
+    assertEquals(setOf("second"), saved.keys.toSet())
     assertEquals("value", value)
     harness.dispose()
   }
@@ -232,8 +232,8 @@ class RetainSaveableTest : BaseComposeTest() {
     registry = second
     waitForIdle()
 
-    assertEquals(emptyMap(), first.performSave())
-    assertEquals(mapOf("key" to listOf<Any?>("value")), second.performSave())
+    assertEquals(emptyMap(), first.performSave().toMap())
+    assertEquals(mapOf("key" to listOf<Any?>("value")), second.performSave().toMap())
     assertEquals("value", value)
   }
 
@@ -248,7 +248,7 @@ class RetainSaveableTest : BaseComposeTest() {
     waitForIdle()
 
     // Both copies write out the current value
-    assertEquals(mapOf("key" to listOf<Any?>("value 2")), harness.registry.performSave())
+    assertEquals(mapOf("key" to listOf<Any?>("value 2")), harness.registry.performSave().toMap())
     harness.recreate()
     assertEquals("value 2", value)
     harness.recreateAfterProcessDeath()

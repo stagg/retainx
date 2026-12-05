@@ -49,7 +49,7 @@ config.browsers = ['ChromeHeadlessCustom'];
 // Create and inject bootstrap script to await Skiko WASM initialization
 const setupFile = path.resolve(config.basePath, 'skiko-karma-setup.mjs');
 const setupCode = `
-import { api } from './kotlin/js-reexport-symbols.mjs';
+import { api } from './kotlin/js-skiko-reexport-symbols.mjs';
 
 console.log('[SkikoSetup] Hooking window.__karma__.loaded');
 const originalLoaded = window.__karma__.loaded;
