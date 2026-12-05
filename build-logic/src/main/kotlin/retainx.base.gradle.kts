@@ -1,7 +1,5 @@
 // Copyright (C) 2026 Josh Stagg
 // SPDX-License-Identifier: MIT
-import me.stagg.retainx.buildlogic.UnzipSkikoWasmTask
-import org.gradle.api.tasks.Copy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
@@ -105,25 +103,6 @@ pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
   executableCompileSyncTasks.configureEach { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
   tasks.withType(KotlinJsTest::class.java).configureEach {
     mustRunAfter(executableCompileSyncTasks)
-  }
-
-  // Skiko WASM runtime unpacking workaround for JS/WASM tests
-  catalog.findLibrary("skiko-js-wasm-runtime").ifPresent { skikoRuntime ->
-    val skikoWasmRuntime = configurations.maybeCreate("skikoWasmRuntime")
-    dependencies.add("skikoWasmRuntime", skikoRuntime)
-
-    val unzipSkikoWasm =
-      tasks.register<UnzipSkikoWasmTask>("unzipSkikoWasm") {
-        inputFiles.from(skikoWasmRuntime)
-        outputDir.set(layout.buildDirectory.dir("skikoWasmExtracted"))
-      }
-
-    tasks
-      .matching { it.name in listOf("jsTestProcessResources", "wasmJsTestProcessResources") }
-      .configureEach {
-        dependsOn(unzipSkikoWasm)
-        (this as? Copy)?.from(unzipSkikoWasm.flatMap { it.outputDir })
-      }
   }
 }
 
