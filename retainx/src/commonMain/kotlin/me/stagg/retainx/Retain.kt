@@ -253,7 +253,13 @@ private class RetainableSaveableHolder<T : Any>(
 
   override fun onAbandoned() {
     val v = value
-    if (v is RetainObserver) v.onUnused()
+    if (hasBeenRestoredFromRetained) {
+      // Already retained, so onUnused doesn't apply. Hand it back to the store, which keeps it for
+      // the next composition or retires it.
+      retainedValuesStore.saveExitingValue(RetainSaveableKey(key), Value(v, inputs))
+    } else if (v is RetainObserver) {
+      v.onUnused()
+    }
   }
 
   fun getValueIfInputsAreEqual(inputs: Array<out Any?>): T? {
