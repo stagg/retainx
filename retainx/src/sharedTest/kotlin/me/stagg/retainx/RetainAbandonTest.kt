@@ -18,7 +18,7 @@ import kotlin.test.assertSame
  * Abandoned compositions. Drives a bare [Composition] since a UI test host can't recover from a
  * composition that throws.
  */
-class RetainAbandonTest {
+class RetainAbandonTest : BaseComposeTest() {
   private val recomposer = Recomposer(EmptyCoroutineContext)
   private val store = ManagedRetainedValuesStore()
 
