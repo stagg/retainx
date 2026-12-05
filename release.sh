@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Copied over from Circuit
 
-set -exo pipefail
+# -x is turned on after the confirmation prompt, so the prompt stays readable.
+set -eo pipefail
 
 # Gets a property out of a .properties file
 # usage: getProperty $key $filename
@@ -39,43 +40,89 @@ increment_version() {
   echo "${incremented_version}"
 }
 
-# Gets the previous release from the CHANGELOG.md file. Expects Keep a Changelog headings like
-# `## [1.2.3] - 2026-01-01`, and that the changelog already has the new version as the latest, so it
-# gets the *2nd* version heading. Prints nothing if there's no earlier release.
+# Gets the latest released version from the CHANGELOG.md file, i.e. the first `## [X.Y.Z]` heading
+# (Keep a Changelog style, `## [1.2.3] - 2026-01-01`). Prints 0.0.0 if nothing's been released.
 # usage: get_latest_version $changelog_file
 get_latest_version() {
   local changelog_file=$1
-  { grep -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' "$changelog_file" || true; } |
-    sed -n 2p |
-    sed -E 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/'
+  local version
+  version=$({ grep -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' "$changelog_file" || true; } |
+    head -n 1 |
+    sed -E 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/')
+  echo "${version:-0.0.0}"
 }
 
-# Computes the version to release. With an earlier release in the changelog, bumps it by
-# $version_type. For the first release, uses VERSION_NAME from gradle.properties minus -SNAPSHOT.
-# usage: get_new_version $changelog_file $version_type
-get_new_version() {
-  local changelog_file=$1
-  local version_type=$2
-  local latest_version
-  latest_version=$(get_latest_version "$changelog_file")
-  if [ -z "$latest_version" ]; then
-    getProperty '^VERSION_NAME=' gradle.properties | sed 's/-SNAPSHOT$//'
-  else
-    increment_version "$latest_version" "$version_type"
-  fi
-}
-
-# Fails unless $version is X.Y.Z and the changelog has a `## [X.Y.Z]` heading for it.
-# usage: check_version $version $changelog_file
+# Fails unless $version is X.Y.Z.
+# usage: check_version $version
 check_version() {
-  local version=$1
-  local changelog_file=$2
-  if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Computed release version '$version' isn't X.Y.Z. Aborting." >&2
+  if ! [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Computed release version '$1' isn't X.Y.Z. Aborting." >&2
     exit 1
   fi
-  if ! grep -qF "## [$version]" "$changelog_file"; then
-    echo "$changelog_file has no '## [$version]' heading. Update it before releasing." >&2
+}
+
+# Prints the entries under `## [Unreleased]`, without surrounding blank lines.
+# usage: get_unreleased_notes $changelog_file
+get_unreleased_notes() {
+  awk '
+    /^## \[Unreleased\]/ { found = 1; next }
+    found && (/^## / || /^\[[^]]+\]: /) { exit }
+    found { lines[n++] = $0 }
+    END {
+      first = 0; last = n - 1
+      while (first <= last && lines[first] ~ /^[[:space:]]*$/) first++
+      while (last >= first && lines[last] ~ /^[[:space:]]*$/) last--
+      for (i = first; i <= last; i++) print lines[i]
+    }
+  ' "$1"
+}
+
+# Renames `## [Unreleased]` to `## [$new_version] - $date` and adds a fresh empty `## [Unreleased]`
+# above it. Also updates Keep a Changelog compare links at the bottom, if there are any.
+# usage: update_changelog $changelog_file $prev_version $new_version $date
+update_changelog() {
+  local changelog_file=$1
+  local prev_version=$2
+  local new_version=$3
+  local date=$4
+  local tmp
+  tmp=$(mktemp)
+  awk -v prev="$prev_version" -v new="$new_version" -v date="$date" '
+    /^## \[Unreleased\]/ && !heading {
+      print "## [Unreleased]"; print ""; print "## [" new "] - " date
+      heading = 1; next
+    }
+    /^\[Unreleased\]: / && !link {
+      base = substr($0, length("[Unreleased]: ") + 1)
+      sub(/\/(compare|commits|tree)\/.*$/, "", base)
+      print "[Unreleased]: " base "/compare/" new "...HEAD"
+      if (prev == "0.0.0") print "[" new "]: " base "/releases/tag/" new
+      else print "[" new "]: " base "/compare/" prev "..." new
+      link = 1; next
+    }
+    { print }
+  ' "$changelog_file" > "$tmp"
+  mv "$tmp" "$changelog_file"
+}
+
+# Shows what's about to be released and asks for a y/Y on the terminal. Exits otherwise.
+# usage: confirm_release $prev_version $new_version $date $notes
+confirm_release() {
+  local prev_version=$1
+  local new_version=$2
+  local date=$3
+  local notes=$4
+  local answer
+  echo "Previous version: $prev_version"
+  echo "New version:      $new_version"
+  echo "Date:             $date"
+  echo
+  echo "Changelog entries:"
+  echo "$notes"
+  echo
+  read -r -p "Release $new_version? [y/N] " answer < /dev/tty || answer=""
+  if [[ "$answer" != [yY] ]]; then
+    echo "Not releasing. Nothing was changed."
     exit 1
   fi
 }
@@ -99,15 +146,29 @@ if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
   return 0
 fi
 
-# default to patch if no argument is given. Ignored for the first release.
-version_type=${1:---patch}
-NEW_VERSION=$(get_new_version CHANGELOG.md "$version_type")
-check_version "$NEW_VERSION" CHANGELOG.md
+if [ $# -ne 1 ]; then
+  echo "usage: ./release.sh (--patch|--minor|--major)" >&2
+  exit 1
+fi
+version_type=$1
+PREV_VERSION=$(get_latest_version CHANGELOG.md)
+NEW_VERSION=$(increment_version "$PREV_VERSION" "$version_type")
+check_version "$NEW_VERSION"
 NEXT_SNAPSHOT_VERSION="$(increment_version "$NEW_VERSION" --minor)-SNAPSHOT"
+RELEASE_DATE=$(date +%Y-%m-%d)
+RELEASE_NOTES=$(get_unreleased_notes CHANGELOG.md)
+if [ -z "$RELEASE_NOTES" ]; then
+  echo "CHANGELOG.md has nothing under '## [Unreleased]'. Add the release notes first." >&2
+  exit 1
+fi
+
+confirm_release "$PREV_VERSION" "$NEW_VERSION" "$RELEASE_DATE" "$RELEASE_NOTES"
+set -x
 
 echo "Publishing $NEW_VERSION"
 
 # Prepare release
+update_changelog CHANGELOG.md "$PREV_VERSION" "$NEW_VERSION" "$RELEASE_DATE"
 update_gradle_properties "$NEW_VERSION"
 git commit -am "Prepare for release $NEW_VERSION."
 git tag -a "$NEW_VERSION" -m "Version $NEW_VERSION"
@@ -122,4 +183,3 @@ git commit -am "Prepare next development version."
 
 # Push it all up
 git push && git push --tags
-
