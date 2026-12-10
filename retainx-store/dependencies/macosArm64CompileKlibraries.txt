@@ -45,7 +45,7 @@ org.jetbrains.compose.runtime:runtime-macosarm64:1.11.0
 org.jetbrains.compose.runtime:runtime-saveable-macosarm64:1.11.0
 org.jetbrains.compose.runtime:runtime-saveable:1.11.0
 org.jetbrains.compose.runtime:runtime:1.11.0
-org.jetbrains.kotlin:kotlin-stdlib:2.4.21
+org.jetbrains.kotlin:kotlin-stdlib:2.5.0
 org.jetbrains.kotlinx:atomicfu-macosarm64:0.28.0
 org.jetbrains.kotlinx:atomicfu:0.28.0
 org.jetbrains.kotlinx:kotlinx-coroutines-core-macosarm64:1.9.0
