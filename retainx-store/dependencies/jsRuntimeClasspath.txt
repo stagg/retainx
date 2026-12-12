@@ -46,9 +46,9 @@ org.jetbrains.compose.runtime:runtime-js:1.11.0
 org.jetbrains.compose.runtime:runtime-saveable-js:1.11.0
 org.jetbrains.compose.runtime:runtime-saveable:1.11.0
 org.jetbrains.compose.runtime:runtime:1.11.0
-org.jetbrains.kotlin:kotlin-dom-api-compat:2.4.21
-org.jetbrains.kotlin:kotlin-stdlib-js:2.4.21
-org.jetbrains.kotlin:kotlin-stdlib:2.4.21
+org.jetbrains.kotlin:kotlin-dom-api-compat:2.5.0
+org.jetbrains.kotlin:kotlin-stdlib-js:2.5.0
+org.jetbrains.kotlin:kotlin-stdlib:2.5.0
 org.jetbrains.kotlin:kotlinx-atomicfu-runtime:2.0.0
 org.jetbrains.kotlinx:atomicfu-js:0.28.0
 org.jetbrains.kotlinx:atomicfu:0.28.0

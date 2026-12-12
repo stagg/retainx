@@ -38,7 +38,6 @@ kotlin {
   // Apple Targets
   iosArm64()
   iosSimulatorArm64()
-  watchosArm32()
   watchosArm64()
   watchosSimulatorArm64()
   tvosArm64()
@@ -140,7 +139,6 @@ dependencyGuard {
       "mingwX64",
       "tvosArm64",
       "tvosSimulatorArm64",
-      "watchosArm32",
       "watchosArm64",
       "watchosSimulatorArm64",
     )

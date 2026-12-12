@@ -20,7 +20,7 @@ androidx.savedstate:savedstate-compose-mingwx64:1.5.0
 androidx.savedstate:savedstate-compose:1.5.0
 androidx.savedstate:savedstate-mingwx64:1.5.0
 androidx.savedstate:savedstate:1.5.0
-org.jetbrains.kotlin:kotlin-stdlib:2.4.21
+org.jetbrains.kotlin:kotlin-stdlib:2.5.0
 org.jetbrains.kotlinx:atomicfu-mingwx64:0.28.0
 org.jetbrains.kotlinx:atomicfu:0.28.0
 org.jetbrains.kotlinx:kotlinx-coroutines-core-mingwx64:1.9.0

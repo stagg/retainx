@@ -45,7 +45,7 @@ org.jetbrains.compose.runtime:runtime-iossimulatorarm64:1.11.0
 org.jetbrains.compose.runtime:runtime-saveable-iossimulatorarm64:1.11.0
 org.jetbrains.compose.runtime:runtime-saveable:1.11.0
 org.jetbrains.compose.runtime:runtime:1.11.0
-org.jetbrains.kotlin:kotlin-stdlib:2.4.21
+org.jetbrains.kotlin:kotlin-stdlib:2.5.0
 org.jetbrains.kotlinx:atomicfu-iossimulatorarm64:0.28.0
 org.jetbrains.kotlinx:atomicfu:0.28.0
 org.jetbrains.kotlinx:kotlinx-coroutines-core-iossimulatorarm64:1.9.0
